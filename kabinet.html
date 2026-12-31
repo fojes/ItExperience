@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Кабінет учня ItExperience: відвідуваність та статус оплати з журналу.">
+  <title>Кабінет учня — ItExperience</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .auth-box { max-width: 440px; margin: 0 auto; }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 14px; font-weight: 700; }
+    .field input {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--line);
+      border-radius: 12px; font: inherit; background: #fff; color: var(--ink);
+    }
+    .status-msg { margin-top: 12px; padding: 11px 14px; border-radius: 12px; font-size: 14px; display: none; }
+    .status-msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .dash-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .stat-num { font-size: 28px; font-weight: 900; margin: 6px 0 0; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 700; font-size: 13px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #eff7c9; color: #45511e; }
+    .badge.miss { background: #fee2e2; color: #991b1b; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="index.html">It<span>Experience</span></a>
+    <button class="menu-toggle" type="button" aria-label="Відкрити меню" aria-expanded="false">☰</button>
+    <nav class="navlinks" aria-label="Навігація">
+      <a href="index.html">Головна</a>
+      <a href="navchannia.html">Навчання</a>
+      <a href="vyizni-maisterklasy.html">Виїзні майстеркласи</a>
+      <a href="partnerstvo.html">Партнерство</a>
+      <a href="kabinet.html" class="nav-btn">Кабінет учня</a>
+    </nav>
+  </div>
+</header>
+<main id="top">
+  <section class="section" id="login-section">
+    <div class="wrap">
+      <div class="auth-box card">
+        <span class="pill">🔐 Кабінет учня</span>
+        <h1 style="font-size:30px;line-height:1.15;margin:16px 0 8px;">Вхід до журналу</h1>
+        <p style="margin-bottom:20px;">Введіть номер телефону та пароль доступу.</p>
+        <form id="login-form">
+          <div class="field">
+            <label for="phone">Номер телефону</label>
+            <input id="phone" name="phone" type="tel" placeholder="0971234567" required>
+          </div>
+          <div class="field">
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password" required>
+          </div>
+          <button class="btn" type="submit" style="width:100%;" id="login-btn">Увійти</button>
+          <div id="login-status" class="status-msg"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section hidden" id="dashboard-section">
+    <div class="wrap">
+      <div class="dash-top">
+        <div>
+          <div class="eyebrow" id="sheet-name">Відвідування Робототехніка</div>
+          <h1 id="student-name" style="margin:6px 0 4px;font-size:clamp(28px,4vw,40px);">—</h1>
+        </div>
+        <button class="btn light" type="button" id="logout-btn">Вийти</button>
+      </div>
+
+      <div class="grid3" style="margin-bottom:24px;">
+        <div class="card">
+          <div class="eyebrow">Локація</div>
+          <div id="student-location" class="stat-num">—</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Оплата</div>
+          <div id="payment-status" class="stat-num">—</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Відвідано занять</div>
+          <div id="attended-total" class="stat-num">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:22px;margin:0 0 14px;">Відвідуваність за датами</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Дата</th><th>Статус</th></tr>
+            </thead>
+            <tbody id="attendance-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer">
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="index.html" style="color:#fff">It<span>Experience</span></a><br>
+      <small>Навчайся. Створюй. Відкривай.</small>
+    </div>
+    <div class="foot-links">
+      <a href="navchannia.html">Навчання</a>
+      <a href="vyizni-maisterklasy.html">Виїзні майстеркласи</a>
+      <a href="partnerstvo.html">Партнерство</a>
+      <a href="kabinet.html">Кабінет учня</a>
+    </div>
+    <div>
+      <a href="tel:+380978835912">097 883 59 12</a><br>
+      <small>© ItExperience</small>
+    </div>
+  </div>
+</footer>
+<script src="assets/js/main.js"></script>
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+  const loginSection = document.getElementById("login-section");
+  const dashSection = document.getElementById("dashboard-section");
+  const loginForm = document.getElementById("login-form");
+  const statusEl = document.getElementById("login-status");
+  const loginBtn = document.getElementById("login-btn");
+
+  function renderDashboard(data) {
+    const s = data.student || {};
+    document.getElementById("sheet-name").textContent = s.sheet_name || "";
+    document.getElementById("student-name").textContent = s.student_name || "—";
+    document.getElementById("student-location").textContent = s.location || "—";
+    document.getElementById("payment-status").textContent = s.payment_status || "—";
+    document.getElementById("attended-total").textContent = s.attended_total ?? 0;
+
+    const body = document.getElementById("attendance-body");
+    if (data.attendance && data.attendance.length) {
+      body.innerHTML = data.attendance.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td><span class="badge ${r.status === "Пропуск" ? "miss" : ""}">${r.status}</span></td>
+        </tr>
+      `).join("");
+    } else {
+      body.innerHTML = '<tr><td colspan="2" style="color:var(--muted);">Немає записів.</td></tr>';
+    }
+    loginSection.classList.add("hidden");
+    dashSection.classList.remove("hidden");
+  }
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const phone = document.getElementById("phone").value.trim();
+    const password = document.getElementById("password").value.trim();
+    loginBtn.disabled = true;
+    statusEl.className = "status-msg";
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "login", phone, password })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        sessionStorage.setItem("itexp_journal", JSON.stringify(data));
+        renderDashboard(data);
+      } else {
+        statusEl.textContent = data.error || "Помилка входу.";
+        statusEl.className = "status-msg err";
+      }
+    } catch (err) {
+      statusEl.textContent = "Помилка з'єднання.";
+      statusEl.className = "status-msg err";
+    } finally {
+      loginBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", () => {
+    sessionStorage.removeItem("itexp_journal");
+    dashSection.classList.add("hidden");
+    loginSection.classList.remove("hidden");
+    loginForm.reset();
+  });
+
+  const saved = sessionStorage.getItem("itexp_journal");
+  if (saved) {
+    try { renderDashboard(JSON.parse(saved)); } catch (e) {}
+  }
+</script>
+</body>
+</html>

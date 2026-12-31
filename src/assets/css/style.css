@@ -360,7 +360,7 @@ a { color: inherit; }
     gap: 10px;
     box-shadow: var(--shadow);
   }
-  .navlinks.open { display: flex; }
+  .navlinks.open { display: flex; z-index: 60;}
   .navlinks a { padding: 8px 10px; border-radius: 10px; }
   .navlinks a.current { background: #f0f6d4; }
   .navlinks .nav-btn { text-align: center; }

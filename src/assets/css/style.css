@@ -382,3 +382,21 @@ a { color: inherit; }
   .format { grid-template-columns: 55px 1fr; gap: 13px; }
   .format .ico { width: 52px; height: 52px; font-size: 25px; }
 }
+.auth-box { max-width: 440px; margin: 0 auto; }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 14px; font-weight: 700; }
+    .field input {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--line);
+      border-radius: 12px; font: inherit; background: #fff; color: var(--ink);
+    }
+    .status-msg { margin-top: 12px; padding: 11px 14px; border-radius: 12px; font-size: 14px; display: none; }
+    .status-msg.err { display: block; background: #fee2e2; color: #991b1b; }
+    .dash-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .stat-num { font-size: 28px; font-weight: 900; margin: 6px 0 0; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 700; font-size: 13px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #eff7c9; color: #45511e; }
+    .badge.miss { background: #fee2e2; color: #991b1b; }
+    .hidden { display: none !important; }

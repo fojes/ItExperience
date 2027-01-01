@@ -22,21 +22,25 @@ permalink: /cabinet.html
 
       <!-- Крок 2а: створення пароля (перший вхід) -->
       <form id="set-password-form" class="hidden" style="margin-top:16px;">
-        <p style="margin-bottom:12px;">Вітаємо, <strong id="set-student-name"></strong>! Придумайте пароль для входу.</p>
+        <p style="margin-bottom:12px;">Перший вхід: введіть код від викладача та придумайте пароль.</p>
+        <div class="field">
+          <label for="access-code">Код від викладача</label>
+          <input id="access-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="6 цифр">
+        </div>
         <div class="field">
           <label for="new-password">Новий пароль</label>
-          <input id="new-password" type="password" minlength="4" required placeholder="Мінімум 4 символи">
+          <input id="new-password" type="password" minlength="6" required placeholder="Мінімум 6 символів">
         </div>
         <div class="field">
           <label for="new-password2">Повторіть пароль</label>
-          <input id="new-password2" type="password" minlength="4" required>
+          <input id="new-password2" type="password" minlength="6" required>
         </div>
         <button class="btn" type="submit" style="width:100%;" id="set-pass-btn">Створити пароль і увійти</button>
       </form>
 
       <!-- Крок 2б: звичайний вхід -->
       <form id="login-form" class="hidden" style="margin-top:16px;">
-        <p style="margin-bottom:12px;">Вітаємо, <strong id="login-student-name"></strong>!</p>
+        <p style="margin-bottom:12px;">Введіть свій пароль.</p>
         <div class="field">
           <label for="password">Пароль</label>
           <input id="password" name="password" type="password" required>

@@ -11,8 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ===== Кабінет =====
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwnY_XDW0CtS9PV_LXyDq-Gjt6ni7YUQNABupPs5evYXPmci2_aoevTzpBiM5Q-D8z_8w/exec";
-
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyanewtUk7UkG78CAVKZdfpF3AJkPiOgydHJ0_xu3jalOrDrQztgK9HaXGDLAD2drIzBg/exec";
+  
   const loginSection = document.getElementById("login-section");
   const dashSection = document.getElementById("dashboard-section");
   if (!loginSection) return;

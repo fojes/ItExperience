@@ -30,11 +30,26 @@ document.addEventListener('DOMContentLoaded', () => {
     statusEl.className = "status-msg" + (isError ? " err" : "");
   }
 
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  const MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень",
+    "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+
+  function monthlyText(totals) {
+    return (totals || [])
+      .map(t => MONTHS[Number(t.month.slice(5)) - 1] + ": " + t.attended)
+      .join(", ");
+  }
+
   function paymentClass(status) {
     const s = String(status || "").toLowerCase();
+    if (/не ?оплач/.test(s) || s.includes("борг")) return "bad";
     if (s.includes("оплачено")) return "ok";
     if (s.includes("нагадати")) return "warn";
-    if (s.includes("борг")) return "bad";
     return "";
   }
 
@@ -46,8 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
     (data.records || []).forEach((rec, idx) => {
       const attRows = (rec.attendance || []).map(r => `
         <tr>
-          <td>${r.date}</td>
-          <td><span class="badge ${r.status === "Пропуск" ? "miss" : ""}">${r.status}</span></td>
+          <td>${esc(r.date)}</td>
+          <td><span class="badge ${r.status === "Пропуск" ? "miss" : ""}"${r.status === "Був" || r.status === "Пропуск" ? "" : ' style="background:transparent;color:var(--muted);"'}>${esc(r.status)}</span></td>
         </tr>
       `).join("") || '<tr><td colspan="2" style="color:var(--muted);">Немає записів.</td></tr>';
 
@@ -57,28 +72,28 @@ document.addEventListener('DOMContentLoaded', () => {
       card.innerHTML = `
         <div class="course-head">
           <div>
-            <div class="eyebrow">${rec.course || rec.sheet_name}</div>
-            <h2 style="margin:4px 0 0;font-size:22px;">${rec.location || "—"}</h2>
+            <div class="eyebrow">${esc(rec.course || rec.sheet_name)}${(data.records || []).some(x => x.student_name !== rec.student_name) ? ", " + esc(rec.student_name) : ""}</div>
+            <h2 style="margin:4px 0 0;font-size:22px;">${esc(rec.location || "—")}</h2>
           </div>
-          <div class="pay-badge ${paymentClass(rec.payment_status)}">${rec.payment_status || "—"}</div>
+          <div class="pay-badge ${paymentClass(rec.payment_status)}">${esc(rec.payment_status || "—")}</div>
         </div>
         <div class="grid3" style="margin:16px 0;">
           <div>
             <div class="eyebrow">Статус</div>
-            <div class="stat-num" style="font-size:20px;">${rec.active_status || "—"}</div>
+            <div class="stat-num" style="font-size:20px;">${esc(rec.active_status || "—")}</div>
           </div>
-          <div class="course-stats">
-  <span>Відвідано: ${record.attended_total ?? "—"}</span>
-  <span>Оплачено: ${record.paid_total ?? "—"}</span>
-</div>
           <div>
             <div class="eyebrow">Відвідано</div>
-            <div class="stat-num" style="font-size:20px;">${rec.attended_total ?? 0}</div>
+            <div class="stat-num" style="font-size:20px;">${esc(rec.attended_total ?? 0)}</div>
           </div>
           <div>
-            <div class="eyebrow">Місячні</div>
-            <div class="stat-num" style="font-size:18px;">${(rec.monthly_totals || []).join(" · ") || "—"}</div>
+            <div class="eyebrow">Оплачено</div>
+            <div class="stat-num" style="font-size:20px;">${esc(rec.paid_total ?? "—")}</div>
           </div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div class="eyebrow">Відвідано за місяцями</div>
+          <div>${esc(monthlyText(rec.monthly_totals) || "—")}</div>
         </div>
         <details ${idx === 0 ? "open" : ""}>
           <summary style="cursor:pointer;font-weight:600;margin-bottom:10px;">Відвідуваність за датами</summary>
@@ -123,11 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
       backBtn.classList.remove("hidden");
 
       if (data.needSetPassword) {
-        document.getElementById("set-student-name").textContent = data.student_name;
         setPassForm.classList.remove("hidden");
         loginForm.classList.add("hidden");
       } else {
-        document.getElementById("login-student-name").textContent = data.student_name;
         loginForm.classList.remove("hidden");
         setPassForm.classList.add("hidden");
       }
@@ -141,14 +154,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // Крок 2а — створення пароля
   setPassForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const p1 = document.getElementById("new-password").value;
-    const p2 = document.getElementById("new-password2").value;
+    const code = document.getElementById("access-code").value.trim();
+    const p1 = document.getElementById("new-password").value.trim();
+    const p2 = document.getElementById("new-password2").value.trim();
     if (p1 !== p2) {
       showStatus("Паролі не збігаються", true);
       return;
     }
-    if (p1.length < 4) {
-      showStatus("Пароль має бути не коротший 4 символів", true);
+    if (p1.length < 6) {
+      showStatus("Пароль має бути не коротший 6 символів", true);
       return;
     }
 
@@ -160,12 +174,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "setPassword", phone: currentPhone, password: p1 })
+        body: JSON.stringify({ action: "setPassword", phone: currentPhone, password: p1, code })
       });
       const data = await res.json();
       if (data.ok) {
-        sessionStorage.setItem("itexp_journal", JSON.stringify(data));
         renderDashboard(data);
+        sessionStorage.setItem("itexp_journal", JSON.stringify(data));
+        setPassForm.reset();
+        loginForm.reset();
       } else {
         showStatus(data.error || "Не вдалося створити пароль", true);
       }
@@ -192,8 +208,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       const data = await res.json();
       if (data.ok) {
-        sessionStorage.setItem("itexp_journal", JSON.stringify(data));
         renderDashboard(data);
+        sessionStorage.setItem("itexp_journal", JSON.stringify(data));
+        setPassForm.reset();
+        loginForm.reset();
       } else {
         showStatus(data.error || "Невірний пароль", true);
       }
@@ -211,9 +229,8 @@ document.addEventListener('DOMContentLoaded', () => {
     phoneForm.classList.remove("hidden");
     backBtn.classList.add("hidden");
     showStatus("");
-    document.getElementById("password").value = "";
-    document.getElementById("new-password").value = "";
-    document.getElementById("new-password2").value = "";
+    setPassForm.reset();
+    loginForm.reset();
   });
 
   // Вийти
@@ -226,11 +243,16 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.classList.add("hidden");
     backBtn.classList.add("hidden");
     phoneForm.reset();
+    setPassForm.reset();
+    loginForm.reset();
+    currentPhone = "";
+    showStatus("");
+    document.getElementById("courses-container").innerHTML = "";
   });
 
   // Авто-вхід
   const saved = sessionStorage.getItem("itexp_journal");
   if (saved) {
-    try { renderDashboard(JSON.parse(saved)); } catch (e) {}
+    try { renderDashboard(JSON.parse(saved)); } catch (e) { sessionStorage.removeItem("itexp_journal"); }
   }
 });

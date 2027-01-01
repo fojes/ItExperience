@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ===== Кабінет =====
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlZ0jyPhKphBePk8T0e1NCwMNuklwOpnUho0C-6X2CjuM23lu-9qLRa0RduAaVif5FyQ/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzt3hbDBT52eNh72TUn0r-6unFLSeHPcHAShuT82O8PeA6Sm1R0M8_ik9VfSrPjglEMDA/exec";
 
   const loginSection = document.getElementById("login-section");
   const dashSection = document.getElementById("dashboard-section");

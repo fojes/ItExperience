@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function monthlyText(totals) {
     return (totals || [])
+      .filter(t => t && typeof t.month === "string") // інший формат пропускаємо
       .map(t => MONTHS[Number(t.month.slice(5)) - 1] + ": " + t.attended)
       .join(", ");
   }

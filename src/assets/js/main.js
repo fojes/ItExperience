@@ -10,6 +10,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Кнопки «Копіювати» (сторінка оплати та кабінет)
+  document.addEventListener('click', async (e) => {
+    const button = e.target.closest && e.target.closest('[data-copy]');
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      button.textContent = 'Скопійовано';
+    } catch (err) {
+      button.textContent = 'Виділіть і скопіюйте';
+    }
+  });
+
   // ===== Кабінет =====
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlZ0jyPhKphBePk8T0e1NCwMNuklwOpnUho0C-6X2CjuM23lu-9qLRa0RduAaVif5FyQ/exec";
 
@@ -66,6 +78,69 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(rec);
     });
+    // Реквізити: ті самі, що в pay.njk
+    const PAY = {
+      link: "https://pay.monobank.ua/TsOrWzFGiwis",
+      name: "ФОП Леган Мар'ян Олегович",
+      iban: "UA113220010000026006330044809",
+      tax: "3417307196",
+      card: "4035 2000 4222 0928"
+    };
+
+    function copyRow(label, value) {
+      return `
+        <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <span>${label}<br><strong style="overflow-wrap:anywhere;">${esc(value)}</strong></span>
+          <button type="button" class="btn light" data-copy="${esc(value)}">Копіювати</button>
+        </p>`;
+    }
+
+    function howToPay(rec, status) {
+      const attended = rec.attended_total ?? 0;
+      const paid = rec.paid_total;
+      const balance = paid === null || paid === undefined ? "" :
+        paid >= attended ? "Залишок оплачених занять: " + (paid - attended)
+          : "Неоплачених занять: " + (attended - paid);
+      const purpose = "Навчання, " + (rec.course || "") + ", " + (rec.student_name || "");
+      return `
+        <p style="margin:8px 0;">${esc(balance)}</p>
+        <details ${status === "борг" || status === "нагадати" ? "open" : ""}>
+          <summary style="cursor:pointer;font-weight:600;">Як оплатити</summary>
+          <p><a class="btn" href="${PAY.link}" target="_blank" rel="noopener">Оплатити через monobank</a></p>
+          ${copyRow("Призначення платежу", purpose)}
+          ${copyRow("IBAN", PAY.iban)}
+          ${copyRow("Отримувач", PAY.name)}
+          ${copyRow("РНОКПП", PAY.tax)}
+          ${copyRow("Або на картку", PAY.card)}
+          <p>Після оплати надішліть квитанцію. Оплата з’явиться в історії після перевірки.</p>
+          <p><a href="/pay.html">Тарифи та пільги</a></p>
+        </details>`;
+    }
+
+    function paymentsBlock(payments) {
+      if (!payments || !payments.length) return "";
+      const total = payments.reduce((sum, p) => sum + p.amount, 0);
+      const rows = payments.map(p => `
+        <tr>
+          <td>${esc(p.date)}</td>
+          <td>${esc(p.amount)} грн</td>
+          <td>${esc(p.lessons || "—")}</td>
+          <td>${esc(p.comment)}</td>
+        </tr>
+      `).join("");
+      return `
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-weight:600;">Історія оплат, разом ${esc(total)} грн</summary>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Дата</th><th>Сума</th><th>Занять</th><th>Коментар</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </details>
+      `;
+    }
+
     // Той самий принцип, що у формулі таблиці, але за спільними підсумками напряму
     function balanceStatus(attended, paid) {
       if (paid === null || paid === undefined) return "—";
@@ -111,6 +186,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="pay-badge ${paymentClass(status)}">${status}</div>
         </div>
         <p style="margin:12px 0 0;">Відвідано: <strong>${esc(first.attended_total ?? 0)}</strong> &nbsp; Оплачено: <strong>${esc(first.paid_total ?? "—")}</strong></p>
+        ${howToPay(first, status)}
+        ${paymentsBlock(first.payments)}
         ${recs.map((rec, i) => locationBlock(rec, idx === 0 && i === 0)).join("")}
       `;
       container.appendChild(card);

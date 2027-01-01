@@ -401,3 +401,28 @@ a { color: inherit; }
   .format { grid-template-columns: 55px 1fr; gap: 13px; }
   .format .ico { width: 52px; height: 52px; font-size: 25px; }
 }
+
+/* Кабінет — кілька курсів */
+.course-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pay-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #eee;
+}
+.pay-badge.ok   { background: #d1fae5; color: #065f46; }
+.pay-badge.warn { background: #fef3c7; color: #92400e; }
+.pay-badge.bad  { background: #fee2e2; color: #991b1b; }
+.course-card details summary {
+  list-style: none;
+}
+.course-card details summary::-webkit-details-marker {
+  display: none;
+}

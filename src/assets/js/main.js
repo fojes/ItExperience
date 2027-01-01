@@ -67,6 +67,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="eyebrow">Статус</div>
             <div class="stat-num" style="font-size:20px;">${rec.active_status || "—"}</div>
           </div>
+          <div class="course-stats">
+  <span>Відвідано: ${record.attended_total ?? "—"}</span>
+  <span>Оплачено: ${record.paid_total ?? "—"}</span>
+</div>
           <div>
             <div class="eyebrow">Відвідано</div>
             <div class="stat-num" style="font-size:20px;">${rec.attended_total ?? 0}</div>

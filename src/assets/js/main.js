@@ -145,7 +145,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setPassForm.classList.add("hidden");
       }
     } catch (err) {
-      showStatus("Помилка з'єднання", true);
+      console.error(err);
+      showStatus("Помилка з'єднання: " + err.message, true);
     } finally {
       btn.disabled = false;
     }
@@ -186,7 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
         showStatus(data.error || "Не вдалося створити пароль", true);
       }
     } catch (err) {
-      showStatus("Помилка з'єднання", true);
+      console.error(err);
+      showStatus("Помилка з'єднання: " + err.message, true);
     } finally {
       btn.disabled = false;
     }
@@ -216,7 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
         showStatus(data.error || "Невірний пароль", true);
       }
     } catch (err) {
-      showStatus("Помилка з'єднання", true);
+      console.error(err);
+      showStatus("Помилка з'єднання: " + err.message, true);
     } finally {
       btn.disabled = false;
     }

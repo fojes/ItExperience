@@ -9,19 +9,43 @@ permalink: /cabinet.html
     <div class="auth-box card">
       <span class="pill">🔐 Кабінет учня</span>
       <h1 style="font-size:30px;line-height:1.15;margin:16px 0 8px;">Вхід до журналу</h1>
-      <p style="margin-bottom:20px;">Введіть номер телефону та пароль доступу.</p>
-      <form id="login-form">
+      <p id="login-hint" style="margin-bottom:20px;">Введіть номер телефону, який ви вказували при записі.</p>
+
+      <!-- Крок 1: телефон -->
+      <form id="phone-form">
         <div class="field">
           <label for="phone">Номер телефону</label>
           <input id="phone" name="phone" type="tel" placeholder="0971234567" required>
         </div>
+        <button class="btn" type="submit" style="width:100%;" id="phone-btn">Продовжити</button>
+      </form>
+
+      <!-- Крок 2а: створення пароля (перший вхід) -->
+      <form id="set-password-form" class="hidden" style="margin-top:16px;">
+        <p style="margin-bottom:12px;">Вітаємо, <strong id="set-student-name"></strong>! Придумайте пароль для входу.</p>
+        <div class="field">
+          <label for="new-password">Новий пароль</label>
+          <input id="new-password" type="password" minlength="4" required placeholder="Мінімум 4 символи">
+        </div>
+        <div class="field">
+          <label for="new-password2">Повторіть пароль</label>
+          <input id="new-password2" type="password" minlength="4" required>
+        </div>
+        <button class="btn" type="submit" style="width:100%;" id="set-pass-btn">Створити пароль і увійти</button>
+      </form>
+
+      <!-- Крок 2б: звичайний вхід -->
+      <form id="login-form" class="hidden" style="margin-top:16px;">
+        <p style="margin-bottom:12px;">Вітаємо, <strong id="login-student-name"></strong>!</p>
         <div class="field">
           <label for="password">Пароль</label>
           <input id="password" name="password" type="password" required>
         </div>
         <button class="btn" type="submit" style="width:100%;" id="login-btn">Увійти</button>
-        <div id="login-status" class="status-msg"></div>
       </form>
+
+      <div id="login-status" class="status-msg"></div>
+      <button type="button" id="back-btn" class="hidden" style="margin-top:12px;background:none;border:none;color:var(--muted);cursor:pointer;text-decoration:underline;">← Змінити номер</button>
     </div>
   </div>
 </section>
@@ -35,8 +59,6 @@ permalink: /cabinet.html
       </div>
       <button class="btn light" type="button" id="logout-btn">Вийти</button>
     </div>
-
-    <!-- Сюди JS вставить картки курсів -->
     <div id="courses-container"></div>
   </div>
 </section>

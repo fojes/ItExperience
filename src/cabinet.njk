@@ -1,66 +1,42 @@
 ---
 layout: base.njk
-title: Виїзні майстер-класи
-description: Мобільна школа робототехніки та розробки ігор ItExperience.
+title: Кабінет учня
+description: Особистий кабінет учня ItExperience — відвідуваність та статус оплати.
 permalink: /cabinet.html
 ---
 <section class="section" id="login-section">
-    <div class="wrap">
-      <div class="auth-box card">
-        <span class="pill">🔐 Кабінет учня</span>
-        <h1 style="font-size:30px;line-height:1.15;margin:16px 0 8px;">Вхід до журналу</h1>
-        <p style="margin-bottom:20px;">Введіть номер телефону та пароль доступу.</p>
-        <form id="login-form">
-          <div class="field">
-            <label for="phone">Номер телефону</label>
-            <input id="phone" name="phone" type="tel" placeholder="0971234567" required>
-          </div>
-          <div class="field">
-            <label for="password">Пароль</label>
-            <input id="password" name="password" type="password" required>
-          </div>
-          <button class="btn" type="submit" style="width:100%;" id="login-btn">Увійти</button>
-          <div id="login-status" class="status-msg"></div>
-        </form>
-      </div>
+  <div class="wrap">
+    <div class="auth-box card">
+      <span class="pill">🔐 Кабінет учня</span>
+      <h1 style="font-size:30px;line-height:1.15;margin:16px 0 8px;">Вхід до журналу</h1>
+      <p style="margin-bottom:20px;">Введіть номер телефону та пароль доступу.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="phone">Номер телефону</label>
+          <input id="phone" name="phone" type="tel" placeholder="0971234567" required>
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input id="password" name="password" type="password" required>
+        </div>
+        <button class="btn" type="submit" style="width:100%;" id="login-btn">Увійти</button>
+        <div id="login-status" class="status-msg"></div>
+      </form>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="section hidden" id="dashboard-section">
-    <div class="wrap">
-      <div class="dash-top">
-        <div>
-          <div class="eyebrow" id="sheet-name">Відвідування Робототехніка</div>
-          <h1 id="student-name" style="margin:6px 0 4px;font-size:clamp(28px,4vw,40px);">—</h1>
-        </div>
-        <button class="btn light" type="button" id="logout-btn">Вийти</button>
+<section class="section hidden" id="dashboard-section">
+  <div class="wrap">
+    <div class="dash-top">
+      <div>
+        <div class="eyebrow">Особистий кабінет</div>
+        <h1 id="student-name" style="margin:6px 0 4px;font-size:clamp(28px,4vw,40px);">—</h1>
       </div>
-
-      <div class="grid3" style="margin-bottom:24px;">
-        <div class="card">
-          <div class="eyebrow">Локація</div>
-          <div id="student-location" class="stat-num">—</div>
-        </div>
-        <div class="card">
-          <div class="eyebrow">Оплата</div>
-          <div id="payment-status" class="stat-num">—</div>
-        </div>
-        <div class="card">
-          <div class="eyebrow">Відвідано занять</div>
-          <div id="attended-total" class="stat-num">0</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size:22px;margin:0 0 14px;">Відвідуваність за датами</h2>
-        <div class="tbl-wrap">
-          <table>
-            <thead>
-              <tr><th>Дата</th><th>Статус</th></tr>
-            </thead>
-            <tbody id="attendance-body"></tbody>
-          </table>
-        </div>
-      </div>
+      <button class="btn light" type="button" id="logout-btn">Вийти</button>
     </div>
-  </section>
+
+    <!-- Сюди JS вставить картки курсів -->
+    <div id="courses-container"></div>
+  </div>
+</section>

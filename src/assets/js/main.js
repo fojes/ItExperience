@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ===== Кабінет =====
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlZ0jyPhKphBePk8T0e1NCwMNuklwOpnUho0C-6X2CjuM23lu-9qLRa0RduAaVif5FyQ/exec";
-  
+
   const loginSection = document.getElementById("login-section");
   const dashSection = document.getElementById("dashboard-section");
   if (!loginSection) return;
@@ -59,7 +59,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById("courses-container");
     container.innerHTML = "";
 
-    (data.records || []).forEach((rec, idx) => {
+    // Один напрям на учня = одна картка, локації всередині
+    const groups = new Map();
+    (data.records || []).forEach(rec => {
+      const key = (rec.student_name || "") + "|" + (rec.course || rec.sheet_name);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(rec);
+    });
+    // Той самий принцип, що у формулі таблиці, але за спільними підсумками напряму
+    function balanceStatus(attended, paid) {
+      if (paid === null || paid === undefined) return "—";
+      if (paid > attended) return "оплачено";
+      return paid === attended ? "нагадати" : "борг";
+    }
+
+    function locationBlock(rec, open) {
       const attRows = (rec.attendance || []).map(r => `
         <tr>
           <td>${esc(r.date)}</td>
@@ -67,44 +81,37 @@ document.addEventListener('DOMContentLoaded', () => {
         </tr>
       `).join("") || '<tr><td colspan="2" style="color:var(--muted);">Немає записів.</td></tr>';
 
+      return `
+        <div style="margin-top:24px;">
+          <h3 style="margin:0;font-size:18px;">${esc(rec.location || "—")}</h3>
+          <p style="margin:8px 0;">Статус: <strong>${esc(rec.active_status || "—")}</strong></p>
+          <p style="margin:8px 0 12px;">Відвідано за місяцями: ${esc(monthlyText(rec.monthly_totals) || "—")}</p>
+          <details ${open ? "open" : ""}>
+            <summary style="cursor:pointer;font-weight:600;margin-bottom:10px;">Відвідуваність за датами</summary>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Дата</th><th>Статус</th></tr></thead>
+                <tbody>${attRows}</tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      `;
+    }
+
+    Array.from(groups.values()).forEach((recs, idx) => {
+      const first = recs[0];
       const card = document.createElement("div");
       card.className = "card course-card";
       card.style.marginBottom = "20px";
+      const status = balanceStatus(first.attended_total ?? 0, first.paid_total);
       card.innerHTML = `
         <div class="course-head">
-          <div>
-            <div class="eyebrow">${esc(rec.course || rec.sheet_name)}${(data.records || []).some(x => x.student_name !== rec.student_name) ? ", " + esc(rec.student_name) : ""}</div>
-            <h2 style="margin:4px 0 0;font-size:22px;">${esc(rec.location || "—")}</h2>
-          </div>
-          <div class="pay-badge ${paymentClass(rec.payment_status)}">${esc(rec.payment_status || "—")}</div>
+          <h2 style="margin:0;font-size:22px;">${esc(first.course || first.sheet_name)}, ${esc(first.student_name || data.student_name)}</h2>
+          <div class="pay-badge ${paymentClass(status)}">${status}</div>
         </div>
-        <div class="grid3" style="margin:16px 0;">
-          <div>
-            <div class="eyebrow">Статус</div>
-            <div class="stat-num" style="font-size:20px;">${esc(rec.active_status || "—")}</div>
-          </div>
-          <div>
-            <div class="eyebrow">Відвідано</div>
-            <div class="stat-num" style="font-size:20px;">${esc(rec.attended_total ?? 0)}</div>
-          </div>
-          <div>
-            <div class="eyebrow">Оплачено</div>
-            <div class="stat-num" style="font-size:20px;">${esc(rec.paid_total ?? "—")}</div>
-          </div>
-        </div>
-        <div style="margin-bottom:16px;">
-          <div class="eyebrow">Відвідано за місяцями</div>
-          <div>${esc(monthlyText(rec.monthly_totals) || "—")}</div>
-        </div>
-        <details ${idx === 0 ? "open" : ""}>
-          <summary style="cursor:pointer;font-weight:600;margin-bottom:10px;">Відвідуваність за датами</summary>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>Дата</th><th>Статус</th></tr></thead>
-              <tbody>${attRows}</tbody>
-            </table>
-          </div>
-        </details>
+        <p style="margin:12px 0 0;">Відвідано: <strong>${esc(first.attended_total ?? 0)}</strong> &nbsp; Оплачено: <strong>${esc(first.paid_total ?? "—")}</strong></p>
+        ${recs.map((rec, i) => locationBlock(rec, idx === 0 && i === 0)).join("")}
       `;
       container.appendChild(card);
     });

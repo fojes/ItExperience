@@ -6,19 +6,36 @@ permalink: /teacher.html
 <style>
 #staff [hidden]{display:none}#staff input,#staff select{font:inherit;padding:8px;max-width:100%}
 #staff .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-#staff .check{flex:1;font-size:18px}#staff .check input{width:24px;height:24px;vertical-align:middle;margin-right:10px}
+#staff #s-login-section{padding-bottom:0}#staff .check{flex:1;font-size:18px}#staff .check input{width:24px;height:24px;vertical-align:middle;margin-right:10px}
 </style>
-<section class="section"><div class="wrap" id="staff">
-  <form class="card" id="s-login">
-    <h2>Вхід для персоналу</h2>
-    <div class="row"><input id="s-phone" type="tel" placeholder="Телефон" required><input id="s-pass" type="password" placeholder="Пароль" required><button class="btn">Увійти</button></div>
-  </form>
+<div id="staff">
+<section class="section" id="s-login-section">
+  <div class="wrap">
+    <div class="auth-box card">
+      <span class="pill">🔐 Кабінет персоналу</span>
+      <h1 style="font-size:30px;line-height:1.15;margin:16px 0 20px;">Вхід для викладача</h1>
+      <form id="s-login">
+        <div class="field">
+          <label for="s-phone">Номер телефону</label>
+          <input id="s-phone" type="tel" placeholder="0971234567" required>
+        </div>
+        <div class="field">
+          <label for="s-pass">Пароль</label>
+          <input id="s-pass" type="password" required>
+        </div>
+        <button class="btn" type="submit" style="width:100%;">Увійти</button>
+      </form>
+    </div>
+  </div>
+</section>
+<section class="section"><div class="wrap">
   <div id="s-app" hidden></div>
-  <p id="s-status" role="status"></p>
+  <p id="s-status" class="status-msg" role="status"></p>
 </div></section>
+</div>
 <script>
 (() => {
-  const URL_ = "https://script.google.com/macros/s/AKfycbwnY_XDW0CtS9PV_LXyDq-Gjt6ni7YUQNABupPs5evYXPmci2_aoevTzpBiM5Q-D8z_8w/exec";
+  const URL_ = "https://script.google.com/macros/s/AKfycbwNP6qqpAGaYUjPfQLnJre8ZPrg1EQj42bM0gz2-meQJoy6CIgwYbSka2Ke5vlBdzk1Xg/exec";
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
   let token = localStorage.getItem("itexp_staff"), data, tab = 0, column, busy = false;
@@ -30,7 +47,8 @@ permalink: /teacher.html
     document.querySelectorAll("#staff button").forEach(b => b.disabled = true);
     try {
       const res = await (await fetch(URL_, { method: "POST", body: JSON.stringify({ token, ...body }) })).json();
-      $("s-status").textContent = res.ok ? "" : res.error;
+      $("s-status").textContent = res.ok ? "" : res.error === "Невідома дія"
+        ? "Apps Script не оновлено: опублікуйте New version з новим appscript.gs та staff.gs" : res.error;
       if (res.auth === false) signOut();
       return res.ok ? res : null;
     } catch (e) {
@@ -45,14 +63,14 @@ permalink: /teacher.html
     localStorage.removeItem("itexp_staff");
     token = null;
     $("s-app").hidden = true;
-    $("s-login").hidden = false;
+    $("s-login-section").hidden = false;
   }
 
   async function load() {
     const res = await api({ action: "staffData" });
     if (!res) return;
     data = res;
-    $("s-login").hidden = true;
+    $("s-login-section").hidden = true;
     $("s-app").hidden = false;
     render();
   }
@@ -62,7 +80,8 @@ permalink: /teacher.html
   function render() {
     const titles = data.groups.map(g => g.location + ", " + g.direction);
     if (data.admin) titles.push("Боржники");
-    let html = `<div class="row"><strong>${esc(data.name)}</strong><button class="btn light" data-do="out">Вийти</button></div>
+    let html = `<div class="dash-top"><div><div class="eyebrow">${data.admin ? "Адміністратор" : "Викладач"}</div>
+      <h1 style="margin:6px 0 4px;font-size:clamp(28px,4vw,40px);">${esc(data.name)}</h1></div><button class="btn light" data-do="out">Вийти</button></div>
       <div class="row">${titles.map((t, i) => `<button class="btn ${i === tab ? "" : "light"}" data-tab="${i}">${esc(t)}</button>`).join("")}</div>`;
     const g = data.groups[tab];
     if (g) {

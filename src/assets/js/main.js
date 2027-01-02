@@ -34,6 +34,28 @@ document.addEventListener('DOMContentLoaded', () => {
     document.head.appendChild(style);
   }
 
+  // Телефон у форматі +380 XX XXX XX XX (кабінет учня та персоналу)
+  const PHONE_FIELDS = '#phone, #s-phone';
+  function formatPhone(value) {
+    let d = value.replace(/\D/g, '');
+    if (d.startsWith('380')) d = d.slice(3);
+    else if (value.startsWith('+') && '380'.startsWith(d)) d = '';
+    d = d.replace(/^0+/, '');
+    if (d.length > 9 && d.startsWith('380')) d = d.slice(3);
+    d = d.slice(0, 9);
+    const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7)].filter(Boolean);
+    return '+380 ' + parts.join(' ');
+  }
+  document.addEventListener('input', (e) => {
+    if (e.target.matches && e.target.matches(PHONE_FIELDS)) e.target.value = formatPhone(e.target.value);
+  });
+  document.addEventListener('focusin', (e) => {
+    if (e.target.matches && e.target.matches(PHONE_FIELDS) && !e.target.value) e.target.value = '+380 ';
+  });
+  document.addEventListener('focusout', (e) => {
+    if (e.target.matches && e.target.matches(PHONE_FIELDS) && e.target.value.trim() === '+380') e.target.value = '';
+  });
+
   // Кнопки «Копіювати» (сторінка оплати та кабінет)
   document.addEventListener('click', async (e) => {
     const button = e.target.closest && e.target.closest('[data-copy]');

@@ -1,0 +1,123 @@
+---
+layout: base.njk
+title: Кабінет персоналу
+permalink: /teacher.html
+---
+<style>
+#staff [hidden]{display:none}#staff input,#staff select{font:inherit;padding:8px;max-width:100%}
+#staff .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#staff .check{flex:1;font-size:18px}#staff .check input{width:24px;height:24px;vertical-align:middle;margin-right:10px}
+</style>
+<section class="section"><div class="wrap" id="staff">
+  <form class="card" id="s-login">
+    <h2>Вхід для персоналу</h2>
+    <div class="row"><input id="s-phone" type="tel" placeholder="Телефон" required><input id="s-pass" type="password" placeholder="Пароль" required><button class="btn">Увійти</button></div>
+  </form>
+  <div id="s-app" hidden></div>
+  <p id="s-status" role="status"></p>
+</div></section>
+<script>
+(() => {
+  const URL_ = "https://script.google.com/macros/s/AKfycbwnY_XDW0CtS9PV_LXyDq-Gjt6ni7YUQNABupPs5evYXPmci2_aoevTzpBiM5Q-D8z_8w/exec";
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  let token = localStorage.getItem("itexp_staff"), data, tab = 0, column, busy = false;
+
+  async function api(body) {
+    if (busy) return;
+    busy = true;
+    $("s-status").textContent = "⏳ Зачекайте…";
+    document.querySelectorAll("#staff button").forEach(b => b.disabled = true);
+    try {
+      const res = await (await fetch(URL_, { method: "POST", body: JSON.stringify({ token, ...body }) })).json();
+      $("s-status").textContent = res.ok ? "" : res.error;
+      if (res.auth === false) signOut();
+      return res.ok ? res : null;
+    } catch (e) {
+      $("s-status").textContent = "Помилка з’єднання. Перевірте, чи дані збереглися.";
+    } finally {
+      busy = false;
+      document.querySelectorAll("#staff button").forEach(b => b.disabled = false);
+    }
+  }
+
+  function signOut() {
+    localStorage.removeItem("itexp_staff");
+    token = null;
+    $("s-app").hidden = true;
+    $("s-login").hidden = false;
+  }
+
+  async function load() {
+    const res = await api({ action: "staffData" });
+    if (!res) return;
+    data = res;
+    $("s-login").hidden = true;
+    $("s-app").hidden = false;
+    render();
+  }
+
+  const viber = phone => phone ? `<a class="btn light" href="viber://chat?number=%2B${esc(phone)}">Viber</a>` : "";
+
+  function render() {
+    const titles = data.groups.map(g => g.location + ", " + g.direction);
+    if (data.admin) titles.push("Боржники");
+    let html = `<div class="row"><strong>${esc(data.name)}</strong><button class="btn light" data-do="out">Вийти</button></div>
+      <div class="row">${titles.map((t, i) => `<button class="btn ${i === tab ? "" : "light"}" data-tab="${i}">${esc(t)}</button>`).join("")}</div>`;
+    const g = data.groups[tab];
+    if (g) {
+      const d = g.dates.find(x => x.column === column) || g.dates[g.dates.length - 1];
+      column = d && d.column;
+      html += !d ? "<p>Ще немає дат занять.</p>" : `<div class="card">
+        <h3>Відвідування</h3>
+        <select id="s-date">${g.dates.map(x => `<option value="${x.column}" ${x === d ? "selected" : ""}>${x.date}</option>`).join("")}</select>
+        ${g.students.map((s, i) => `<div class="row"><label class="check"><input type="checkbox" class="s-mark" value="${s.row}" ${d.marks[i] ? "checked" : ""}>${esc(s.name)}</label>${viber(s.phone)}</div>`).join("")}
+        <div class="row"><button class="btn light" data-do="all">Всі були</button><button class="btn" data-do="save">Зберегти</button><button class="btn light" data-do="cancel">Заняття не було</button></div>
+      </div>
+      <div class="card"><h3>Внести оплату</h3><div class="row">
+        <select id="s-student">${g.students.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
+        <input id="s-sum" type="number" min="1" placeholder="Сума, грн"><input id="s-lessons" type="number" min="1" placeholder="Занять">
+        <button class="btn" data-do="pay">Внести</button></div></div>`;
+    } else if (data.admin) {
+      html += `<div class="card"><h3>Боржники та нульовий залишок</h3>${data.debtors.map(x =>
+        `<div class="row"><span class="check">${esc(x.name)}, ${esc(x.direction)}: <strong>${x.balance < 0 ? "борг " + -x.balance : "залишок 0"}</strong></span>${viber(x.phone)}</div>`).join("") || "<p>Боржників немає.</p>"}</div>`;
+    }
+    $("s-app").innerHTML = html;
+  }
+
+  $("s-login").addEventListener("submit", async e => {
+    e.preventDefault();
+    const res = await api({ action: "staffLogin", phone: $("s-phone").value, password: $("s-pass").value });
+    if (!res) return;
+    token = res.token;
+    localStorage.setItem("itexp_staff", token);
+    $("s-login").reset();
+    load();
+  });
+
+  $("s-app").addEventListener("change", e => {
+    if (e.target.id === "s-date") { column = Number(e.target.value); render(); }
+  });
+
+  $("s-app").addEventListener("click", async e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    if (button.dataset.tab) { tab = Number(button.dataset.tab); column = undefined; return render(); }
+    const act = button.dataset.do, g = data.groups[tab], marks = [...document.querySelectorAll(".s-mark")];
+    if (act === "out") { if (await api({ action: "staffLogout" })) signOut(); return; }
+    if (act === "all") return marks.forEach(m => m.checked = true);
+    let body;
+    if (act === "pay") {
+      const student = $("s-student").value, amount = $("s-sum").value, lessons = $("s-lessons").value;
+      if (!confirm(`${student}: ${amount} грн, занять: ${lessons}. Внести?`)) return;
+      body = { action: "staffPayment", student, amount, lessons };
+    } else {
+      if (act === "cancel" && !confirm("Позначити, що заняття не було?")) return;
+      body = { action: "staffAttendance", column, cancelled: act === "cancel", present: marks.filter(m => m.checked).map(m => Number(m.value)) };
+    }
+    if (await api({ ...body, group: g.id })) { await load(); $("s-status").textContent = "✓ Збережено"; }
+  });
+
+  if (token) load();
+})();
+</script>

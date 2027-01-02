@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ===== Кабінет =====
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzt3hbDBT52eNh72TUn0r-6unFLSeHPcHAShuT82O8PeA6Sm1R0M8_ik9VfSrPjglEMDA/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxxFhEaP-MxjAos6NyW3Wrr3u_SScPiJJSFrdbnCsX-HKXohLmWbAQP4aPOzj8P_aFsuQ/exec";
 
   const loginSection = document.getElementById("login-section");
   const dashSection = document.getElementById("dashboard-section");
@@ -67,18 +67,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderDashboard(data) {
+    const records = data.records || [];
     document.getElementById("student-name").textContent = data.student_name || "—";
     const container = document.getElementById("courses-container");
     container.innerHTML = "";
 
-    // Один напрям на учня = одна картка, локації всередині
-    const groups = new Map();
-    (data.records || []).forEach(rec => {
-      const key = (rec.student_name || "") + "|" + (rec.course || rec.sheet_name);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(rec);
-    });
-    // Реквізити: ті самі, що в pay.njk
+    // Реквізити спільні для всієї родини. Ті самі, що в pay.njk
     const PAY = {
       link: "https://pay.monobank.ua/TsOrWzFGiwis",
       name: "ФОП Леган Мар'ян Олегович",
@@ -86,62 +80,63 @@ document.addEventListener('DOMContentLoaded', () => {
       tax: "3417307196",
       card: "4035 2000 4222 0928"
     };
+    const students = [...new Set(records.map(r => r.student_name || data.student_name))];
 
     function copyRow(label, value) {
       return `
         <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
-          <span>${label}<br><strong style="overflow-wrap:anywhere;">${esc(value)}</strong></span>
+          <span>${esc(label)}<br><strong style="overflow-wrap:anywhere;">${esc(value)}</strong></span>
           <button type="button" class="btn light" data-copy="${esc(value)}">Копіювати</button>
         </p>`;
     }
 
-    function howToPay(rec, status) {
-      const attended = rec.attended_total ?? 0;
-      const paid = rec.paid_total;
-      const balance = paid === null || paid === undefined ? "" :
-        paid >= attended ? "Залишок оплачених занять: " + (paid - attended)
-          : "Неоплачених занять: " + (attended - paid);
-      const purpose = "Навчання, " + (rec.course || "") + ", " + (rec.student_name || "");
+    function requisites() {
       return `
-        <p style="margin:8px 0;">${esc(balance)}</p>
-        <details ${status === "борг" || status === "нагадати" ? "open" : ""}>
-          <summary style="cursor:pointer;font-weight:600;">Як оплатити</summary>
-          <p><a class="btn" href="${PAY.link}" target="_blank" rel="noopener">Оплатити через monobank</a></p>
-          ${copyRow("Призначення платежу", purpose)}
-          ${copyRow("IBAN", PAY.iban)}
-          ${copyRow("Отримувач", PAY.name)}
-          ${copyRow("РНОКПП", PAY.tax)}
-          ${copyRow("Або на картку", PAY.card)}
-          <p>Після оплати надішліть квитанцію. Оплата з’явиться в історії після перевірки.</p>
-          <p><a href="/pay.html">Тарифи та пільги</a></p>
-        </details>`;
+        <p><a class="btn" href="${PAY.link}" target="_blank" rel="noopener">Оплатити через monobank</a></p>
+        ${students.map(name => copyRow("Призначення платежу", "Навчання, " + name)).join("")}
+        ${copyRow("IBAN", PAY.iban)}
+        ${copyRow("Отримувач", PAY.name)}
+        ${copyRow("РНОКПП", PAY.tax)}
+        ${copyRow("Або на картку", PAY.card)}
+        <p>Після оплати надішліть квитанцію. Оплата з’явиться в історії після перевірки.</p>
+        <p><a href="/pay.html">Тарифи та пільги</a></p>`;
     }
 
-    function paymentsBlock(payments) {
-      if (!payments || !payments.length) return "";
-      const total = payments.reduce((sum, p) => sum + p.amount, 0);
-      const rows = payments.map(p => `
-        <tr>
-          <td>${esc(p.date)}</td>
-          <td>${esc(p.amount)} грн</td>
-          <td>${esc(p.lessons || "—")}</td>
-          <td>${esc(p.comment)}</td>
-        </tr>
-      `).join("");
+    // Оплати всіх дітей разом, найновіші зверху
+    function history() {
+      const seen = new Set();
+      const all = [];
+      records.forEach(rec => {
+        const key = rec.student_name + "|" + rec.course;
+        if (seen.has(key)) return; // та сама історія в кожній локації
+        seen.add(key);
+        (rec.payments || []).forEach(p => all.push({ ...p, student: rec.student_name, course: rec.course }));
+      });
+      if (!all.length) return "<p>Оплат в історії поки немає.</p>";
+
+      const order = d => String(d || "").split(".").reverse().join("");
+      all.sort((a, b) => order(b.date).localeCompare(order(a.date)));
+      const total = all.reduce((sum, p) => sum + p.amount, 0);
+
       return `
-        <details style="margin-top:12px;">
-          <summary style="cursor:pointer;font-weight:600;">Історія оплат, разом ${esc(total)} грн</summary>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>Дата</th><th>Сума</th><th>Занять</th><th>Коментар</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>
-        </details>
-      `;
+        <p>Разом: <strong>${esc(total)} грн</strong></p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Дата</th><th>Учень</th><th>Напрям</th><th>Сума</th><th>Занять</th><th>Коментар</th></tr></thead>
+            <tbody>${all.map(p => `
+              <tr>
+                <td>${esc(p.date || "—")}</td>
+                <td>${esc(p.student)}</td>
+                <td>${esc(p.course)}</td>
+                <td>${esc(p.amount)} грн</td>
+                <td>${esc(p.lessons || "—")}</td>
+                <td>${esc(p.comment)}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>`;
     }
 
-    // Той самий принцип, що у формулі таблиці, але за спільними підсумками напряму
     function balanceStatus(attended, paid) {
       if (paid === null || paid === undefined) return "—";
       if (paid > attended) return "оплачено";
@@ -170,28 +165,69 @@ document.addEventListener('DOMContentLoaded', () => {
               </table>
             </div>
           </details>
-        </div>
-      `;
+        </div>`;
     }
 
-    Array.from(groups.values()).forEach((recs, idx) => {
-      const first = recs[0];
-      const card = document.createElement("div");
-      card.className = "card course-card";
-      card.style.marginBottom = "20px";
-      const status = balanceStatus(first.attended_total ?? 0, first.paid_total);
-      card.innerHTML = `
-        <div class="course-head">
-          <h2 style="margin:0;font-size:22px;">${esc(first.course || first.sheet_name)}, ${esc(first.student_name || data.student_name)}</h2>
-          <div class="pay-badge ${paymentClass(status)}">${status}</div>
-        </div>
-        <p style="margin:12px 0 0;">Відвідано: <strong>${esc(first.attended_total ?? 0)}</strong> &nbsp; Оплачено: <strong>${esc(first.paid_total ?? "—")}</strong></p>
-        ${howToPay(first, status)}
-        ${paymentsBlock(first.payments)}
-        ${recs.map((rec, i) => locationBlock(rec, idx === 0 && i === 0)).join("")}
-      `;
-      container.appendChild(card);
+    // Картки напрямів однієї дитини
+    function studentCards(name) {
+      const groups = new Map();
+      records.filter(r => (r.student_name || data.student_name) === name).forEach(rec => {
+        const key = rec.course || rec.sheet_name;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(rec);
+      });
+
+      return Array.from(groups.values()).map((recs, idx) => {
+        const first = recs[0];
+        const attended = first.attended_total ?? 0;
+        const paid = first.paid_total;
+        const status = balanceStatus(attended, paid);
+        const balance = paid === null || paid === undefined ? "" :
+          paid >= attended ? "Залишок оплачених занять: " + (paid - attended)
+            : "Неоплачених занять: " + (attended - paid);
+
+        return `
+          <div class="card course-card" style="margin-bottom:20px;">
+            <div class="course-head">
+              <h2 style="margin:0;font-size:22px;">${esc(first.course || first.sheet_name)}, ${esc(name)}</h2>
+              <div class="pay-badge ${paymentClass(status)}">${status}</div>
+            </div>
+            <p style="margin:12px 0 0;">Відвідано: <strong>${esc(attended)}</strong> &nbsp; Оплачено: <strong>${esc(paid ?? "—")}</strong></p>
+            <p style="margin:4px 0 0;">${esc(balance)}</p>
+            ${recs.map((rec, i) => locationBlock(rec, idx === 0 && i === 0)).join("")}
+          </div>`;
+      }).join("");
+    }
+
+    // Один рівень вкладок: діти, реквізити, історія оплат
+    const tabs = [
+      ...students.map(name => ({ title: name, html: studentCards(name) })),
+      { title: "Реквізити", html: `<div class="card">${requisites()}</div>` },
+      { title: "Історія оплат", html: `<div class="card">${history()}</div>` }
+    ];
+
+    const view = document.createElement("div");
+    view.innerHTML = `
+      <div role="tablist" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+        ${tabs.map((t, i) => `
+          <button type="button" role="tab" data-tab="${i}" aria-selected="${i === 0}" class="btn ${i === 0 ? "" : "light"}">${esc(t.title)}</button>
+        `).join("")}
+      </div>
+      ${tabs.map((t, i) => `<div role="tabpanel" data-panel="${i}" ${i === 0 ? "" : "hidden"}>${t.html}</div>`).join("")}
+    `;
+    view.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-tab]");
+      if (!tab) return;
+      view.querySelectorAll("[data-tab]").forEach(b => {
+        const active = b === tab;
+        b.classList.toggle("light", !active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      view.querySelectorAll("[data-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+      });
     });
+    container.appendChild(view);
 
     loginSection.classList.add("hidden");
     dashSection.classList.remove("hidden");
